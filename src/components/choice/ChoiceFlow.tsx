@@ -152,9 +152,12 @@ function Flow({ session, saved, mine }: { session: StudentSession; saved: Record
           />
           {reasonBox(secondReason, setSecondReason, true)}
           {error && <p className="text-lg font-bold text-rose-600" role="alert">{error}</p>}
-          <Button className="w-full text-xl" disabled={saving || secondNeedsReason} onClick={() => save(2)}>
-            {saving ? "저장하는 중…" : "2차 선택 저장하기 ▶"}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="ghost" onClick={() => setStage("info")}>← 정보카드 다시 읽기</Button>
+            <Button className="min-w-48 flex-1 text-xl" disabled={saving || secondNeedsReason} onClick={() => save(2)}>
+              {saving ? "저장하는 중…" : "2차 선택 저장하기 ▶"}
+            </Button>
+          </div>
         </section>
       )}
 
