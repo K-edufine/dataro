@@ -11,6 +11,10 @@ export interface MyCluster {
   /** 7차시에서 내가 붙인 이름 (없으면 "N번 그룹") */
   name: string;
   direction: Direction;
+  /** 내 그룹 친구 수, 학급 전체 인원, 그룹 중심 [소비, 저축] */
+  size: number;
+  total: number;
+  centroid: [number, number] | undefined;
 }
 
 export function findMyCluster(
@@ -29,5 +33,8 @@ export function findMyCluster(
     type,
     name: labels[res.k]?.[group]?.trim() || defaultClusterName(group),
     direction: TYPE_DIRECTION[type],
+    size: Object.values(res.assignments).filter((g) => g === group).length,
+    total: Object.keys(res.assignments).length,
+    centroid: res.centroids[group],
   };
 }

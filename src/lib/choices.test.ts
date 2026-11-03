@@ -5,20 +5,20 @@ import {
 
 describe("용돈 선택", () => {
   it("총액과 단위", () => {
-    expect([TOTAL, STEP]).toEqual([10000, 500]);
-    expect(saveAmount(3000)).toBe(7000);
+    expect([TOTAL, STEP]).toEqual([100000, 5000]);
+    expect(saveAmount(30000)).toBe(70000);
   });
 
   it("금액은 단위에 맞추고 0~총액으로 제한한다", () => {
-    expect(clampConsume(3120)).toBe(3000);
-    expect(clampConsume(3260)).toBe(3500);
-    expect(clampConsume(-500)).toBe(0);
-    expect(clampConsume(99999)).toBe(10000);
+    expect(clampConsume(31200)).toBe(30000);
+    expect(clampConsume(32600)).toBe(35000);
+    expect(clampConsume(-5000)).toBe(0);
+    expect(clampConsume(999999)).toBe(100000);
   });
 
   it("바꾼 정도를 말로 설명한다", () => {
     expect(describeChange(3000, 5000)).toBe("소비를 2,000원 늘렸어요");
-    expect(describeChange(5000, 4500)).toBe("소비를 500원 줄였어요");
+    expect(describeChange(50000, 45000)).toBe("소비를 5,000원 줄였어요");
     expect(describeChange(5000, 5000)).toBe("소비 금액이 그대로예요");
   });
 });

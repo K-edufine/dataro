@@ -1,22 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BackLink } from "@/components/ui/BackLink";
 import { Button, LinkButton } from "@/components/ui/Button";
 import { LessonGate } from "@/components/student/LessonGate";
 import { ChoiceBar, ChoiceLegend } from "./ChoiceBars";
+import { InfoCards } from "./InfoCards";
 import { useMyClusterData, type MyClusterData } from "./useMyClusterData";
 import { CRITICAL_QUESTIONS, KIND_TEXT, TOTAL, classifyMovement, describeChange } from "@/lib/choices";
 import {
   loadMyChoices, loadMyReflection, saveMyReflection, type Choice, type Reflection,
 } from "@/lib/choice-db";
 import { CLUSTER_TYPE_LABEL } from "@/lib/cluster-types";
+import { cardsForType } from "@/lib/info-cards";
 import type { StudentSession } from "@/lib/student-session";
 
 const STEPS = ["내 선택 비교", "다른 그룹 정보", "내 생각 쓰기", "마무리"];
 const AGREE_LABEL = ["", "전혀 아니에요", "아니에요", "보통이에요", "맞아요", "정말 맞아요"];
 
-/** 9차시: 1·2차 비교 → 다른 그룹 학습지 읽기 → 컴퓨터 결과와 나의 생각 → 마무리 */
+/** 9차시: 1·2차 비교 → 다른 그룹 정보카드 보기 → 컴퓨터 결과와 나의 생각 → 마무리 */
 export function ReflectFlow() {
   return <LessonGate lessons={[9]}>{(session) => <Loader session={session} />}</LessonGate>;
 }
@@ -56,7 +58,6 @@ function Flow({
   const mine = cluster?.mine ?? null;
   const others = cluster?.others ?? [];
   const [step, setStep] = useState(0);
-  const [read, setRead] = useState<Record<number, boolean>>({});
   const [agree, setAgree] = useState(saved?.agree ?? 0);
   const [reason, setReason] = useState(saved?.reason ?? "");
   const [unknownMe, setUnknownMe] = useState(saved?.unknownMe ?? "");
@@ -64,6 +65,7 @@ function Flow({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
+  const myCardIds = useMemo(() => new Set((mine ? cardsForType(mine.type) : []).map((c) => c.id)), [mine]);
   const c1 = choices[1];
   const c2 = choices[2];
   const canSave = agree > 0 && reason.trim().length > 0 && unknownMe.trim().length > 0;
@@ -118,8 +120,8 @@ function Flow({
 
       {step === 0 && (
         <section className="space-y-4" aria-label="내 선택 비교">
-          <ChoiceBar label="1차 선택 (학습지를 읽기 전)" total={TOTAL} consume={c1.consume} />
-          <ChoiceBar label="2차 선택 (학습지를 읽은 뒤)" total={TOTAL} consume={c2.consume} />
+          <ChoiceBar label="1차 선택 (정보카드를 읽기 전)" total={TOTAL} consume={c1.consume} />
+          <ChoiceBar label="2차 선택 (정보카드를 읽은 뒤)" total={TOTAL} consume={c2.consume} />
           <ChoiceLegend />
           <p className="text-2xl font-extrabold">{describeChange(c1.consume, c2.consume)}.</p>
           {mine && (
@@ -142,25 +144,19 @@ function Flow({
         <section className="space-y-4" aria-label="다른 그룹 정보">
           <p className="rounded-3xl bg-amber-50 p-4 text-xl font-bold leading-relaxed">
             컴퓨터는 나에게 맞는 정보만 골라서 보여 줬어요. 이번에는 <span className="text-sky-700">나에게 보여 주지 않았던 다른 그룹의 정보</span>를 읽어 봐요.
-            선생님께 학습지를 받아요. 📄
+            카드를 눌러서 읽어 봐요. 📇
           </p>
           {others.length === 0 ? (
-            <p className="text-lg text-slate-600">다른 그룹 정보를 찾지 못했어요. 선생님께 학습지를 받아 읽어요.</p>
+            <p className="text-lg text-slate-600">다른 그룹 정보를 찾지 못했어요.</p>
           ) : (
-            <ul className="space-y-2">
+            <div className="space-y-5">
               {others.map((o) => (
-                <li key={o.group}>
-                  <label className="flex min-h-16 cursor-pointer items-center gap-3 rounded-3xl border-2 border-slate-200 bg-white p-3 text-xl font-bold">
-                    <input
-                      type="checkbox" className="size-7"
-                      checked={!!read[o.group]}
-                      onChange={(e) => setRead({ ...read, [o.group]: e.target.checked })}
-                    />
-                    <span>‘{o.name}’ 그룹 학습지 <span className="text-base font-normal text-slate-500">({CLUSTER_TYPE_LABEL[o.type]})</span></span>
-                  </label>
-                </li>
+                <div key={o.group} className="space-y-2">
+                  <h2 className="text-xl font-extrabold">‘{o.name}’ 그룹이 받은 카드 <span className="text-base font-normal text-slate-500">({CLUSTER_TYPE_LABEL[o.type]})</span></h2>
+                  <InfoCards cards={cardsForType(o.type)} receivedIds={myCardIds} />
+                </div>
               ))}
-            </ul>
+            </div>
           )}
           <p className="text-xl font-bold">읽고 나니 어떤 생각이 들었나요? 내가 받은 정보와 무엇이 달랐나요?</p>
         </section>

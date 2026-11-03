@@ -1,21 +1,25 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BackLink } from "@/components/ui/BackLink";
 import { Button, LinkButton } from "@/components/ui/Button";
 import { LessonGate } from "@/components/student/LessonGate";
 import { AmountPicker } from "./AmountPicker";
+import { InfoCards } from "./InfoCards";
 import { ChoiceBar, ChoiceLegend } from "./ChoiceBars";
 import { useMyClusterData } from "./useMyClusterData";
 import { SCENARIO, STEP, TOTAL, describeChange } from "@/lib/choices";
 import { loadMyChoices, saveChoice, type Choice } from "@/lib/choice-db";
 import { CLUSTER_TYPE_LABEL } from "@/lib/cluster-types";
+import { cardsForType, groupDataSentence } from "@/lib/info-cards";
 import type { MyCluster } from "@/lib/my-cluster";
 import type { StudentSession } from "@/lib/student-session";
 
+const REASON_MAX = 100;
+
 type Stage = "first" | "info" | "second" | "done";
 
-/** 8차시: 1차 선택 → 내 그룹 안내와 학습지 읽기 → 2차 선택 → 결과 */
+/** 8차시: 1차 선택 → 내 그룹 안내와 정보카드 읽기 → 2차 선택(이유 꼭 쓰기) → 결과 */
 export function ChoiceFlow() {
   return <LessonGate lessons={[8]}>{(session) => <Loader session={session} />}</LessonGate>;
 }
@@ -47,6 +51,7 @@ function Flow({ session, saved, mine }: { session: StudentSession; saved: Record
   const [firstReason, setFirstReason] = useState(saved[1]?.reason ?? "");
   const [second, setSecond] = useState(saved[2]?.consume ?? saved[1]?.consume ?? TOTAL / 2);
   const [secondReason, setSecondReason] = useState(saved[2]?.reason ?? "");
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
 
@@ -68,17 +73,23 @@ function Flow({ session, saved, mine }: { session: StudentSession; saved: Record
     }
   }
 
-  const reasonBox = (value: string, onChange: (v: string) => void) => (
+  const cards = useMemo(() => (mine ? cardsForType(mine.type) : []), [mine]);
+  const allOpened = cards.every((c) => opened.has(c.id));
+  const open = (id: string) => setOpened((prev) => new Set(prev).add(id));
+  const secondNeedsReason = secondReason.trim().length === 0;
+
+  const reasonBox = (value: string, onChange: (v: string) => void, required = false) => (
     <label className="block space-y-1">
-      <span className="text-lg font-bold">왜 그렇게 정했나요? <span className="font-normal text-slate-500">(쓰지 않아도 돼요)</span></span>
+      <span className="text-lg font-bold">왜 그렇게 정했나요? {required ? <span className="text-rose-600">(꼭 써 주세요)</span> : <span className="font-normal text-slate-500">(쓰지 않아도 돼요)</span>}</span>
       <textarea
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        maxLength={60}
+        maxLength={REASON_MAX}
         rows={2}
+        required={required}
         className="w-full rounded-2xl border-2 border-slate-300 p-3 text-lg focus:border-sky-600 focus:outline-none"
       />
-      <span className="block text-right text-sm text-slate-500">{value.length}/60</span>
+      <span className="block text-right text-sm text-slate-500">{value.length}/{REASON_MAX}</span>
     </label>
   );
 
@@ -113,7 +124,8 @@ function Flow({ session, saved, mine }: { session: StudentSession; saved: Record
                   컴퓨터가 나를 <span className="text-sky-700">‘{mine.name}’</span> 그룹으로 보았어요.
                 </p>
                 <p className="text-lg text-slate-600">{CLUSTER_TYPE_LABEL[mine.type]} 그룹</p>
-                <p className="text-xl font-bold">선생님께 이 그룹의 학습지를 받아 읽어요. 📄</p>
+                <p className="text-lg">{groupDataSentence(mine.size, mine.total, mine.centroid)}</p>
+                <p className="text-xl font-bold">컴퓨터가 나에게 골라 준 정보카드예요. 카드를 눌러서 모두 읽어요. 📇</p>
               </>
             ) : (
               <>
@@ -122,23 +134,25 @@ function Flow({ session, saved, mine }: { session: StudentSession; saved: Record
               </>
             )}
           </div>
+          {mine && <InfoCards cards={cards} opened={opened} onOpen={open} />}
+          {mine && !allOpened && <p className="text-lg font-bold text-slate-600">카드 {cards.length - cards.filter((c) => opened.has(c.id)).length}장을 더 읽어요.</p>}
           <div className="flex flex-wrap gap-2">
             <Button variant="ghost" onClick={() => setStage("first")}>← 1차 다시 고르기</Button>
-            <Button className="min-w-48 flex-1 text-xl" onClick={() => setStage("second")}>다 읽었어요 ▶</Button>
+            <Button className="min-w-48 flex-1 text-xl" disabled={!allOpened} onClick={() => setStage("second")}>다 읽었어요 ▶</Button>
           </div>
         </section>
       )}
 
       {stage === "second" && (
         <section className="space-y-4" aria-label="2차 선택">
-          <p className="rounded-3xl bg-amber-50 p-4 text-xl font-bold">② 2차 선택: 학습지를 읽은 뒤 다시 정해 보세요. 그대로여도 괜찮아요.</p>
+          <p className="rounded-3xl bg-amber-50 p-4 text-xl font-bold">② 2차 선택: 정보카드를 읽은 뒤 다시 정해 보세요. 그대로여도 괜찮아요. 왜 그렇게 정했는지는 꼭 써 주세요.</p>
           <AmountPicker
             total={TOTAL} step={STEP} value={second} onChange={setSecond}
             reference={{ label: "나의 1차 선택", consume: choices[1].consume }}
           />
-          {reasonBox(secondReason, setSecondReason)}
+          {reasonBox(secondReason, setSecondReason, true)}
           {error && <p className="text-lg font-bold text-rose-600" role="alert">{error}</p>}
-          <Button className="w-full text-xl" disabled={saving} onClick={() => save(2)}>
+          <Button className="w-full text-xl" disabled={saving || secondNeedsReason} onClick={() => save(2)}>
             {saving ? "저장하는 중…" : "2차 선택 저장하기 ▶"}
           </Button>
         </section>
