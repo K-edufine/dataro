@@ -37,8 +37,10 @@ export function InfoCards({
               <button
                 type="button"
                 onClick={() => show(i)}
-                className={`flex min-h-36 w-full flex-col items-start gap-1 rounded-3xl border-4 p-3 text-left transition active:scale-[0.98] ${k.box}`}
+                className={`flex min-h-40 w-full flex-col items-start gap-1 rounded-3xl border-4 p-3 text-left transition active:scale-[0.98] ${k.box}`}
               >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {c.image && <img src={c.image} alt="" className="aspect-[8/5] w-full rounded-2xl object-cover" />}
                 <span className="text-base font-extrabold">{k.icon} {k.label} {opened?.has(c.id) ? "✅" : ""}</span>
                 <span className="text-xl font-extrabold leading-snug">{c.title}</span>
                 <span className="mt-auto text-base font-bold text-slate-600">
@@ -100,12 +102,15 @@ function ArticleDialog({
           </div>
 
           <div className="mt-4 grid gap-4 md:grid-cols-[1fr_1.2fr]">
+            <div className="space-y-4">
             {c.image ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={c.image} alt="" className="w-full rounded-2xl object-cover" />
             ) : (
               <div className={`grid min-h-40 place-items-center rounded-2xl bg-gradient-to-b text-7xl ${k.sky}`} aria-hidden>{k.icon}</div>
             )}
+            {c.chart && <div className="hidden md:block"><SavingChart weekly={c.chart.weekly} weeks={c.chart.weeks} /></div>}
+            </div>
             <article className="space-y-3">
               <p className="text-base font-extrabold">{k.icon} {k.label}{received && " · 나도 받은 카드예요"}</p>
               <h2 className="text-3xl font-extrabold leading-tight text-slate-900">{c.title}</h2>
@@ -113,6 +118,7 @@ function ArticleDialog({
               <div className="space-y-2 text-xl leading-relaxed">
                 {c.body.map((p, i) => <p key={i}>{p}</p>)}
               </div>
+              {c.chart && <div className="md:hidden"><SavingChart weekly={c.chart.weekly} weeks={c.chart.weeks} /></div>}
             </article>
           </div>
 
@@ -145,5 +151,29 @@ function ArticleDialog({
         </div>
       </div>
     </div>
+  );
+}
+
+/** 매주 일정 금액을 저축하면 쌓이는 금액 막대그래프. 값을 글자로도 적어 색에만 기대지 않는다. */
+function SavingChart({ weekly, weeks }: { weekly: number; weeks: number }) {
+  const max = weekly * weeks;
+  return (
+    <figure className="rounded-2xl bg-white p-3" aria-label={`매주 ${weekly.toLocaleString("ko-KR")}원씩 ${weeks}주 저축하면 ${max.toLocaleString("ko-KR")}원`}>
+      <div className="flex h-40 gap-2">
+        {Array.from({ length: weeks }, (_, i) => {
+          const total = weekly * (i + 1);
+          return (
+            <div key={i} className="flex flex-1 flex-col items-center justify-end gap-1">
+              <span className="text-sm font-extrabold">{total.toLocaleString("ko-KR")}</span>
+              <div className="w-full rounded-t-lg bg-sky-500" style={{ height: `${(total / max) * 100 - 14}%` }} />
+            </div>
+          );
+        })}
+      </div>
+      <div className="mt-1 flex gap-2 text-center text-base font-bold">
+        {Array.from({ length: weeks }, (_, i) => <span key={i} className="flex-1">{i + 1}주</span>)}
+      </div>
+      <figcaption className="mt-1 text-center text-base text-slate-600">(단위: 원)</figcaption>
+    </figure>
   );
 }

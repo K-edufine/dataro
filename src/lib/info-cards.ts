@@ -13,6 +13,8 @@ export interface InfoCard {
   question: string;
   /** 기사 위 그림 경로 (없으면 기본 그림) */
   image: string | null;
+  /** 매주 일정 금액을 저축할 때 쌓이는 금액 막대그래프 (있을 때만) */
+  chart?: { weekly: number; weeks: number };
 }
 
 const CARDS = data.cards as InfoCard[];
