@@ -4,8 +4,15 @@ import type { ClusterType } from "@/lib/cluster-types";
 export interface InfoCard {
   id: string;
   kind: "consume" | "save";
+  /** 기사 제목 */
   title: string;
-  body: string;
+  subtitle: string;
+  /** 본문 (문단 배열) */
+  body: string[];
+  /** 기사 아래 "생각해 볼 질문" */
+  question: string;
+  /** 기사 위 그림 경로 (없으면 기본 그림) */
+  image: string | null;
 }
 
 const CARDS = data.cards as InfoCard[];
