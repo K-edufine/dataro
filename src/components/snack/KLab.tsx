@@ -94,7 +94,7 @@ function bootstrap(points: Point[], saved: SavedTrial[], ks: number[], policy: M
  * 저학년은 간식 10개를 K=2~5 모두 직접 묶고, 고학년은 도시 25개를 K=2~6 중 하나만 직접 묶고 나머지는 자동으로 묶는다.
  */
 export function KLab({
-  session, items, spec, saved, title, ks, policy,
+  session, items, spec, saved, title, ks, policy, showComputer = true,
 }: {
   session: StudentSession;
   items: Item[];
@@ -104,6 +104,8 @@ export function KLab({
   /** 해 볼 K 목록 */
   ks: number[];
   policy: ManualPolicy;
+  /** false 면 판단 뒤에도 컴퓨터의 판정(비교·"넓어요" 표시)을 보여 주지 않는다 (고학년) */
+  showComputer?: boolean;
 }) {
   const points = useMemo<Point[]>(() => items.map((s) => ({ id: s.id, x: s.x, y: s.y })), [items]);
   const [boot] = useState(() => bootstrap(points, saved, ks, policy));
@@ -243,7 +245,7 @@ export function KLab({
             y: ev.state.centroids[g.index][1],
             rx: g.radius * (ev.state.bounds.maxX - ev.state.bounds.minX),
             ry: g.radius * (ev.state.bounds.maxY - ev.state.bounds.minY),
-            wide: revealed && g.radius > WIDE_RADIUS_LIMIT, // 판단하기 전에는 빨간색으로 알려 주지 않는다
+            wide: revealed && showComputer && g.radius > WIDE_RADIUS_LIMIT, // 판단하기 전에는 빨간색으로 알려 주지 않는다
           }))
       : [];
 
@@ -306,7 +308,7 @@ export function KLab({
       </header>
 
       {stage === "summary" ? (
-        <KSummary rows={summaryRows} gradeBand={session.gradeBand} onRedo={redo} />
+        <KSummary rows={summaryRows} gradeBand={session.gradeBand} showComputer={showComputer} onRedo={redo} />
       ) : (
         <div className="grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
           {/* 왼쪽: 그래프 */}
@@ -342,7 +344,7 @@ export function KLab({
                     spec={spec}
                     names={Object.fromEntries(Array.from({ length: ev.state.k }, (_, c) => [c, names[`${k}-${c}`] ?? ""]))}
                     onName={(c, v) => setNames({ ...names, [`${k}-${c}`]: v })}
-                    reveal={revealed}
+                    reveal={revealed && showComputer}
                   />
                 )}
                 <ItemDataTable items={items} spec={spec} assignments={ev?.state.assignments ?? []} nameOf={nameOf} />
@@ -439,6 +441,7 @@ export function KLab({
                 error={error}
                 isLast={kIdx >= order.length - 1}
                 noun={spec.itemNoun}
+                showComputer={showComputer}
                 redoLabel={mode === "manual" ? "다시 묶어 보기" : "자동 묶기 다시 보기"}
                 onJudge={judge}
                 onNext={next}

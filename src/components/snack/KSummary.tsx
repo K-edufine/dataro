@@ -17,8 +17,8 @@ export interface SummaryRow {
 
 /** 모든 K를 해 본 뒤 내 판단과 컴퓨터 판정을 한눈에 비교한다 */
 export function KSummary({
-  rows, gradeBand, onRedo,
-}: { rows: SummaryRow[]; gradeBand: GradeBand; onRedo: (k: number) => void }) {
+  rows, gradeBand, showComputer = true, onRedo,
+}: { rows: SummaryRow[]; gradeBand: GradeBand; showComputer?: boolean; onRedo: (k: number) => void }) {
   const same = rows.filter((r) => r.judgment === computerJudgment(r.ev)).length;
   const showMode = rows.some((r) => r.mode === "auto");
   const goods = rows.filter((r) => r.judgment === "good").map((r) => r.k);
@@ -28,9 +28,9 @@ export function KSummary({
       <div className="rounded-3xl bg-amber-50 p-4 text-xl font-bold leading-relaxed">
         모두 해 봤어요! 🎉
         <div className="mt-1 text-lg font-normal text-slate-700">
-          내 판단과 컴퓨터의 판정이 같은 K는 {rows.length}개 중 <b>{same}개</b>예요.
+          {showComputer && <>내 판단과 컴퓨터의 판정이 같은 K는 {rows.length}개 중 <b>{same}개</b>예요.</>}
           {goods.length > 0
-            ? ` 내가 ‘알맞아요’라고 고른 K는 ${goods.map((k) => `K=${k}`).join(", ")}예요.`
+            ? `${showComputer ? " " : ""}내가 ‘알맞아요’라고 고른 K는 ${goods.map((k) => `K=${k}`).join(", ")}예요.`
             : " ‘알맞아요’로 고른 K는 아직 없어요."}
         </div>
       </div>
@@ -43,7 +43,7 @@ export function KSummary({
               <th className="py-2 pr-2">K</th>
               {showMode && <th className="whitespace-nowrap py-2 pr-2">묶은 방법</th>}
               <th className="whitespace-nowrap py-2 pr-2">내 판단</th>
-              <th className="whitespace-nowrap py-2 pr-2">컴퓨터</th>
+              {showComputer && <th className="whitespace-nowrap py-2 pr-2">컴퓨터</th>}
               <th className="whitespace-nowrap py-2 pr-2">평균 거리</th>
               <th className="whitespace-nowrap py-2 pr-2">가장 넓은 그룹</th>
               <th className="py-2"><span className="sr-only">다시 해 보기</span></th>
@@ -57,9 +57,11 @@ export function KSummary({
                   <td className="py-2 pr-2 font-extrabold">K={r.k}</td>
                   {showMode && <td className="whitespace-nowrap py-2 pr-2 font-bold">{r.mode === "manual" ? "✋ 직접" : "🤖 자동"}</td>}
                   <td className="whitespace-nowrap py-2 pr-2 font-bold">{JUDGMENT_ICON[r.judgment]} {JUDGMENT_LABEL[r.judgment]}</td>
-                  <td className="whitespace-nowrap py-2 pr-2 font-bold">
-                    {JUDGMENT_ICON[comp]} {JUDGMENT_LABEL[comp]} {comp === r.judgment ? "👍" : ""}
-                  </td>
+                  {showComputer && (
+                    <td className="whitespace-nowrap py-2 pr-2 font-bold">
+                      {JUDGMENT_ICON[comp]} {JUDGMENT_LABEL[comp]} {comp === r.judgment ? "👍" : ""}
+                    </td>
+                  )}
                   <td className="whitespace-nowrap py-2 pr-2 font-bold">{scaleText(toScale(r.ev.meanDistance))}</td>
                   <td className="whitespace-nowrap py-2 pr-2 font-bold">{scaleText(toScale(r.ev.maxRadius))}</td>
                   <td className="py-2"><Button variant="ghost" className="min-h-12 px-3 text-base" onClick={() => onRedo(r.k)}>다시</Button></td>

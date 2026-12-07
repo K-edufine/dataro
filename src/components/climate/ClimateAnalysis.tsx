@@ -73,6 +73,7 @@ function Ready({ session, rows, trials }: { session: StudentSession; rows: Clima
         title={`기후 군집 분석 (${session.anonCode})`}
         ks={ks}
         policy="first"
+        showComputer={false}
       />
     </>
   );
