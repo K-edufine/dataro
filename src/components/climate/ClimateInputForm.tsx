@@ -69,6 +69,7 @@ function Form({ session, initial }: { session: StudentSession; initial: ClimateI
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [savedCount, setSavedCount] = useState<number | null>(null);
   const inputs = useRef<Record<string, HTMLInputElement | null>>({});
 
   const complete = rows.filter(isComplete).length;
@@ -77,6 +78,7 @@ function Form({ session, initial }: { session: StudentSession; initial: ClimateI
     const next = rows.map((r, idx) => (idx === i ? { ...r, [field]: value } : r));
     setRows(next);
     setMessage("");
+    setSavedCount(null);
     try {
       localStorage.setItem(draftKey(session.studentId), JSON.stringify(next)); // 이 기기에 자동 임시 저장
     } catch {
@@ -109,6 +111,7 @@ function Form({ session, initial }: { session: StudentSession; initial: ClimateI
         /* 무시 */
       }
       setMessage(`${payload.length}개를 저장했어요 ✅`);
+      setSavedCount(payload.length);
     } catch {
       setError("저장하지 못했어요. 선생님이 4차시를 열었는지 확인하고 다시 눌러 봐요.");
     } finally {
@@ -192,14 +195,21 @@ function Form({ session, initial }: { session: StudentSession; initial: ClimateI
           </div>
           <p className="min-w-0 flex-1 text-base font-bold">
             {error ? <span className="text-rose-600" role="alert">{error}</span>
-              : message ? <span className="text-emerald-700">{message}</span>
+              : message ? <span className="text-emerald-700">{message}{savedCount !== null && savedCount >= MIN_FOR_ANALYSIS ? " 5차시는 선생님이 열면 할 수 있어요." : ""}</span>
               : complete < MIN_FOR_ANALYSIS ? <span className="text-slate-600">{MIN_FOR_ANALYSIS}개 이상 써야 5차시 분석을 할 수 있어요</span>
               : complete < CLIMATE_COUNT ? <span className="text-slate-600">다 쓰지 않아도 저장할 수 있어요. 나중에 이어서 써요</span>
               : <span className="text-emerald-700">모두 썼어요! 저장해 주세요</span>}
           </p>
-          <Button className="min-w-40" disabled={saving || complete === 0} onClick={save}>
-            {saving ? "저장하는 중…" : `저장하기 (${complete}개)`}
-          </Button>
+          {savedCount === null ? (
+            <Button className="min-w-40" disabled={saving || complete === 0} onClick={save}>
+              {saving ? "저장하는 중…" : `저장하기 (${complete}개)`}
+            </Button>
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              <LinkButton href="/student">차시 선택으로</LinkButton>
+              {savedCount >= MIN_FOR_ANALYSIS && <LinkButton href="/climate/analysis">5차시 분석하러 가기 ▶</LinkButton>}
+            </div>
+          )}
         </div>
       </div>
     </main>
